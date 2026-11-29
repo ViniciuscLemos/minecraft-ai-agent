@@ -29,6 +29,9 @@ describe('parseCommand', () => {
   });
 
   it('explains what went wrong', () => {
+    expect(parseCommand('!goto 10, 64, -20')).toEqual({ ok: true, command: { name: 'goto', x: 10, y: 64, z: -20 } });
+    expect(parseCommand('!goto XYZ: 10.5 / 64 / -20.3')).toEqual({ ok: true, command: { name: 'goto', x: 10.5, y: 64, z: -20.3 } });
+    expect(parseCommand('!goto 10,-20')).toEqual({ ok: true, command: { name: 'goto', x: 10, y: null, z: -20 } });
     expect(parseCommand('!goto 10')).toEqual({ ok: false, error: 'Use !goto <x> <z> or !goto <x> <y> <z>' });
     expect(parseCommand('!goto a b')).toMatchObject({ ok: false });
     expect(parseCommand('!dance')).toEqual({ ok: false, error: 'I don\'t know "!dance". Try !help' });

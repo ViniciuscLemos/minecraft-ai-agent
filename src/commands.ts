@@ -110,7 +110,9 @@ export function parseCommand(message: string): ParseResult {
   if (name === 'help') return { ok: true, command: args[0] ? { name, topic: args[0] } : { name } };
   if (name !== 'goto') return { ok: true, command: { name } } as ParseResult;
 
-  const numbers = args.map(Number);
+  // coordinates come pasted the way the game shows them: "10, 64, -20" from chat or
+  // "XYZ: 10.5 / 64 / -20.3" from the F3 screen, so commas, slashes and the label are dropped
+  const numbers = args.join(' ').replace(/^xyz:/i, '').split(/[\s,/]+/).filter(Boolean).map(Number);
   if ((numbers.length !== 2 && numbers.length !== 3) || numbers.some((n) => !Number.isFinite(n))) {
     return { ok: false, error: 'Use !goto <x> <z> or !goto <x> <y> <z>' };
   }

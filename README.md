@@ -63,7 +63,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | --- | --- |
 | `!follow` | follows you around |
 | `!come` | walks to where you are |
-| `!goto <x> <z>` or `!goto <x> <y> <z>` | walks to a place |
+| `!goto <x> <z>` or `!goto <x> <y> <z>` | walks to a place; coordinates pasted from chat (`10, 64, -20`) or F3 (`XYZ: 10.5 / 64 / -20.3`) work too |
 | `!stop` | stops what it's doing |
 | `!where` | says where it is |
 | `!inventory` | lists what it carries |
