@@ -4,6 +4,7 @@
 import mineflayer, { type Bot } from 'mineflayer';
 import pathfinderPkg from 'mineflayer-pathfinder';
 import { canCommand, helpLines, parseCommand, type Command } from './commands.ts';
+import { loadPlaces, markPlace, placesLine, savePlaces, type Places } from './places.ts';
 import type { Config } from './config.ts';
 import { addReflexes } from './reflexes.ts';
 import { CliPlanner } from './planner/cli.ts';
@@ -16,6 +17,11 @@ const { pathfinder, Movements, goals } = pathfinderPkg;
 
 // how close it stays when following someone
 const FOLLOW_DISTANCE = 2;
+
+// the places marked with !mark, read the first time one is needed
+const PLACES_FILE = process.env.PLACES_FILE || 'places.json';
+let places: Places | null = null;
+const knownPlaces = () => (places ??= loadPlaces(PLACES_FILE));
 
 export function createAgentBot(config: Config): Bot {
   const bot = mineflayer.createBot({
@@ -139,7 +145,7 @@ function say(bot: Bot, message: string) {
 export function run(bot: Bot, command: Command, player: string) {
   const target = bot.players[player]?.entity;
   // any new order replaces the one it was working on
-  if (command.name !== 'where' && command.name !== 'inventory' && command.name !== 'help') cancelTask(bot);
+  if (!['where', 'inventory', 'help', 'mark', 'places'].includes(command.name)) cancelTask(bot);
 
   switch (command.name) {
     case 'help':
@@ -159,12 +165,31 @@ export function run(bot: Bot, command: Command, player: string) {
       return bot.chat('On my way.');
 
     case 'goto':
+      if ('place' in command) {
+        const spot = knownPlaces()[command.place];
+        if (!spot) return bot.chat(`I don't know a place called ${command.place}. ${placesLine(knownPlaces())}`);
+        bot.pathfinder.setGoal(new goals.GoalNear(spot.x, spot.y, spot.z, 1));
+        return bot.chat(`Going to ${command.place} (${spot.x} ${spot.y} ${spot.z}).`);
+      }
       bot.pathfinder.setGoal(
         command.y === null
           ? new goals.GoalXZ(command.x, command.z)
           : new goals.GoalBlock(Math.floor(command.x), Math.floor(command.y), Math.floor(command.z)),
       );
       return bot.chat(`Going to ${command.x} ${command.y ?? '~'} ${command.z}.`);
+
+    case 'mark': {
+      // where the player stands; the bot's own spot when the player is too far to see
+      const spot = (target ?? bot.entity).position;
+      const error = markPlace(knownPlaces(), command.place, spot);
+      if (error) return bot.chat(error);
+      savePlaces(PLACES_FILE, knownPlaces());
+      const { x, y, z } = knownPlaces()[command.place]!;
+      return bot.chat(`Marked ${command.place} at ${x} ${y} ${z}. !goto ${command.place} brings me here.`);
+    }
+
+    case 'places':
+      return bot.chat(placesLine(knownPlaces()));
 
     case 'stop':
       bot.pathfinder.stop();

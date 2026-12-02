@@ -1,5 +1,6 @@
 // Chat commands. A command starts with "!", like "!follow" or "!craft stick 4".
 // Parsing lives apart from the bot so it can be tested without a server.
+import { PLACE_NAME } from './places.ts';
 
 export type Command =
   | { name: 'help'; topic?: string }
@@ -9,6 +10,10 @@ export type Command =
   | { name: 'where' }
   | { name: 'inventory' }
   | { name: 'goto'; x: number; y: number | null; z: number }
+  // a place marked before with !mark
+  | { name: 'goto'; place: string }
+  | { name: 'mark'; place: string }
+  | { name: 'places' }
   // runs one of the skills in src/skills, with the arguments it takes
   | { name: 'skill'; skill: string; args: Record<string, unknown> }
   // a request in plain words, for the planner
@@ -19,7 +24,9 @@ export type ParseResult = { ok: true; command: Command } | { ok: false; error: s
 export const HELP = [
   '!follow - follow you around',
   '!come - walk to where you are',
-  '!goto <x> <z> or !goto <x> <y> <z> - walk to a place',
+  '!goto <x> <z> or !goto <x> <y> <z> - walk to a place (or !goto home, after !mark home)',
+  '!mark <name> - remember where you stand, like !mark home',
+  '!places - list the marked places',
   '!stop - stop what it is doing',
   '!where - say where it is',
   '!inventory - list what it carries',
@@ -42,6 +49,8 @@ const ALIASES: Record<string, Command['name']> = {
   inventory: 'inventory',
   inv: 'inventory',
   goto: 'goto',
+  mark: 'mark',
+  places: 'places',
 };
 
 // commands that start a skill: the words after the command become its arguments
@@ -78,7 +87,7 @@ function skillWith(skill: string, args: Record<string, unknown>, valid: boolean,
 }
 
 /**
- * The help lines to say in chat. Twelve lines flood the chat, so "!help craft" (or
+ * The help lines to say in chat. The whole list floods the chat, so "!help craft" (or
  * "!help !craft") gives just that one; a word it doesn't know gives the whole list.
  */
 export function helpLines(topic?: string): string[] {
@@ -108,7 +117,16 @@ export function parseCommand(message: string): ParseResult {
   }
 
   if (name === 'help') return { ok: true, command: args[0] ? { name, topic: args[0] } : { name } };
+  if (name === 'mark') {
+    const place = (args[0] ?? '').toLowerCase();
+    return args.length === 1 && PLACE_NAME.test(place)
+      ? { ok: true, command: { name, place } }
+      : { ok: false, error: 'Use !mark <name>, one word like !mark home' };
+  }
   if (name !== 'goto') return { ok: true, command: { name } } as ParseResult;
+
+  const place = args.length === 1 ? args[0]!.toLowerCase() : '';
+  if (PLACE_NAME.test(place)) return { ok: true, command: { name: 'goto', place } };
 
   // coordinates come pasted the way the game shows them: "10, 64, -20" from chat or
   // "XYZ: 10.5 / 64 / -20.3" from the F3 screen, so commas, slashes and the label are dropped

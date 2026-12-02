@@ -13,3 +13,5 @@ docs/*.webm
 docs/survival-failed.*
 docs/survival-ai-failed.*
 docs/survival-ai.gif
+# the places marked with !mark
+places.json

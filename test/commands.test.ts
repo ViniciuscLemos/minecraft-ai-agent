@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { canCommand, HELP, helpLines, parseCommand } from '../src/commands.ts';
 import { loadConfig } from '../src/config.ts';
+import { loadPlaces, markPlace, MAX_PLACES, placesLine, savePlaces, type Places } from '../src/places.ts';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 describe('parseCommand', () => {
   it('keeps a plain words request whole for the planner', () => {
@@ -72,7 +76,7 @@ describe('help', () => {
   it('can be about one command', () => {
     expect(parseCommand('!help craft')).toEqual({ ok: true, command: { name: 'help', topic: 'craft' } });
     expect(helpLines('craft')).toEqual(['!craft <item> [n] - craft something, like !craft wooden_pickaxe']);
-    expect(helpLines('!GOTO')).toEqual(['!goto <x> <z> or !goto <x> <y> <z> - walk to a place']);
+    expect(helpLines('!GOTO')).toEqual(['!goto <x> <z> or !goto <x> <y> <z> - walk to a place (or !goto home, after !mark home)']);
     // an alias finds the command it stands for
     expect(helpLines('inv')).toEqual(['!inventory - list what it carries']);
   });
@@ -81,6 +85,43 @@ describe('help', () => {
     expect(parseCommand('!help')).toEqual({ ok: true, command: { name: 'help' } });
     expect(helpLines()).toBe(HELP);
     expect(helpLines('dance')).toBe(HELP);
+  });
+});
+
+describe('marked places', () => {
+  it('!mark and !goto take a name', () => {
+    expect(parseCommand('!mark Home')).toEqual({ ok: true, command: { name: 'mark', place: 'home' } });
+    expect(parseCommand('!goto home')).toEqual({ ok: true, command: { name: 'goto', place: 'home' } });
+    expect(parseCommand('!places')).toEqual({ ok: true, command: { name: 'places' } });
+    // a number is still a coordinate, and a name is one word
+    expect(parseCommand('!goto 10')).toMatchObject({ ok: false });
+    expect(parseCommand('!mark')).toEqual({ ok: false, error: 'Use !mark <name>, one word like !mark home' });
+    expect(parseCommand('!mark my house')).toMatchObject({ ok: false });
+    expect(parseCommand('!mark 42')).toMatchObject({ ok: false });
+  });
+
+  it('are kept in a file, rounded down to the block', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'places-')), 'places.json');
+    expect(loadPlaces(file)).toEqual({});
+    const places: Places = {};
+    expect(markPlace(places, 'home', { x: 10.7, y: 64, z: -20.2 })).toBeNull();
+    markPlace(places, 'mine', { x: 3, y: 12, z: 40 });
+    savePlaces(file, places);
+    expect(loadPlaces(file)).toEqual({ home: { x: 10, y: 64, z: -21 }, mine: { x: 3, y: 12, z: 40 } });
+    expect(placesLine(places)).toBe('home (10 64 -21), mine (3 12 40)');
+    expect(placesLine({})).toContain('!mark <name>');
+    // a broken file or a bad entry doesn't stop the bot
+    writeFileSync(file, '{"home": {"x": 1, "y": 2}, "ok": {"x": 1, "y": 2, "z": 3}}');
+    expect(loadPlaces(file)).toEqual({ ok: { x: 1, y: 2, z: 3 } });
+    writeFileSync(file, 'not json');
+    expect(loadPlaces(file)).toEqual({});
+  });
+
+  it('has a limit, but a name already marked can be moved', () => {
+    const places: Places = Object.fromEntries(Array.from({ length: MAX_PLACES }, (_, i) => [`p${i}`, { x: 0, y: 0, z: 0 }]));
+    expect(markPlace(places, 'one_more', { x: 1, y: 1, z: 1 })).toContain('Mark over an old name');
+    expect(markPlace(places, 'p0', { x: 1, y: 1, z: 1 })).toBeNull();
+    expect(places.p0).toEqual({ x: 1, y: 1, z: 1 });
   });
 });
 
