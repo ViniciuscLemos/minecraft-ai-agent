@@ -65,7 +65,8 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!come` | walks to where you are |
 | `!goto <x> <z>` or `!goto <x> <y> <z>` | walks to a place; coordinates pasted from chat (`10, 64, -20`) or F3 (`XYZ: 10.5 / 64 / -20.3`) work too |
 | `!mark <name>` | remembers where you stand (`!mark home`), so `!goto home` walks back there. They're kept in `places.json`, so a restart doesn't lose them |
-| `!places` | lists the marked places |
+| `!unmark <name>` | forgets a marked place (`!forget` works too) |
+| `!places` | lists the marked places, nearest first, with how many blocks away each one is |
 | `!stop` | stops what it's doing |
 | `!where` | says where it is |
 | `!inventory` | lists what it carries |

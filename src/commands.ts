@@ -13,6 +13,7 @@ export type Command =
   // a place marked before with !mark
   | { name: 'goto'; place: string }
   | { name: 'mark'; place: string }
+  | { name: 'unmark'; place: string }
   | { name: 'places' }
   // runs one of the skills in src/skills, with the arguments it takes
   | { name: 'skill'; skill: string; args: Record<string, unknown> }
@@ -26,7 +27,8 @@ export const HELP = [
   '!come - walk to where you are',
   '!goto <x> <z> or !goto <x> <y> <z> - walk to a place (or !goto home, after !mark home)',
   '!mark <name> - remember where you stand, like !mark home',
-  '!places - list the marked places',
+  '!unmark <name> - forget a marked place',
+  '!places - list the marked places, nearest first',
   '!stop - stop what it is doing',
   '!where - say where it is',
   '!inventory - list what it carries',
@@ -50,6 +52,8 @@ const ALIASES: Record<string, Command['name']> = {
   inv: 'inventory',
   goto: 'goto',
   mark: 'mark',
+  unmark: 'unmark',
+  forget: 'unmark',
   places: 'places',
 };
 
@@ -117,11 +121,11 @@ export function parseCommand(message: string): ParseResult {
   }
 
   if (name === 'help') return { ok: true, command: args[0] ? { name, topic: args[0] } : { name } };
-  if (name === 'mark') {
+  if (name === 'mark' || name === 'unmark') {
     const place = (args[0] ?? '').toLowerCase();
     return args.length === 1 && PLACE_NAME.test(place)
       ? { ok: true, command: { name, place } }
-      : { ok: false, error: 'Use !mark <name>, one word like !mark home' };
+      : { ok: false, error: `Use !${name} <name>, one word like !${name} home` };
   }
   if (name !== 'goto') return { ok: true, command: { name } } as ParseResult;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canCommand, HELP, helpLines, parseCommand } from '../src/commands.ts';
 import { loadConfig } from '../src/config.ts';
-import { loadPlaces, markPlace, MAX_PLACES, placesLine, savePlaces, type Places } from '../src/places.ts';
+import { loadPlaces, markPlace, MAX_PLACES, placesLine, savePlaces, unmarkPlace, type Places } from '../src/places.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -115,6 +115,22 @@ describe('marked places', () => {
     expect(loadPlaces(file)).toEqual({ ok: { x: 1, y: 2, z: 3 } });
     writeFileSync(file, 'not json');
     expect(loadPlaces(file)).toEqual({});
+  });
+
+  it('can be forgotten', () => {
+    expect(parseCommand('!unmark Home')).toEqual({ ok: true, command: { name: 'unmark', place: 'home' } });
+    expect(parseCommand('!forget mine')).toEqual({ ok: true, command: { name: 'unmark', place: 'mine' } });
+    expect(parseCommand('!unmark')).toEqual({ ok: false, error: 'Use !unmark <name>, one word like !unmark home' });
+    const places: Places = { home: { x: 0, y: 64, z: 0 }, mine: { x: 3, y: 12, z: 40 } };
+    expect(unmarkPlace(places, 'home')).toBeNull();
+    expect(Object.keys(places)).toEqual(['mine']);
+    expect(unmarkPlace(places, 'home')).toBe("I don't know a place called home.");
+  });
+
+  it('are listed nearest first when the bot knows where it is', () => {
+    const places: Places = { farm: { x: 100, y: 64, z: 0 }, home: { x: 10, y: 64, z: 0 }, mine: { x: 0, y: 34, z: 40 } };
+    expect(placesLine(places, { x: 0.5, y: 64, z: 0.5 }))
+      .toBe('home (10 64 0, 10 blocks), mine (0 34 40, 50 blocks), farm (100 64 0, 100 blocks)');
   });
 
   it('has a limit, but a name already marked can be moved', () => {

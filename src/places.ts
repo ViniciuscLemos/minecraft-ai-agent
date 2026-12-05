@@ -39,12 +39,27 @@ export function markPlace(places: Places, name: string, spot: Spot): string | nu
   return null;
 }
 
-/** "home (10 64 -20), mine (3 12 40)", by name. */
-export function placesLine(places: Places): string {
+/** Forgets a place. Returns an error to say in chat, or null. */
+export function unmarkPlace(places: Places, name: string): string | null {
+  if (!(name in places)) return `I don't know a place called ${name}.`;
+  delete places[name];
+  return null;
+}
+
+/**
+ * "home (10 64 -20), mine (3 12 40)", by name. Given where the bot is, nearest first with
+ * how far each one is, which is what you want to know before picking one to !goto.
+ */
+export function placesLine(places: Places, from?: Spot): string {
   const names = Object.keys(places).sort();
   if (!names.length) return 'No places marked yet. Stand somewhere and type !mark <name>.';
+  const away = (name: string) => {
+    const spot = places[name]!;
+    return Math.round(Math.hypot(spot.x - from!.x, spot.y - from!.y, spot.z - from!.z));
+  };
+  if (from) names.sort((a, b) => away(a) - away(b));
   return names.map((name) => {
     const { x, y, z } = places[name]!;
-    return `${name} (${x} ${y} ${z})`;
+    return from ? `${name} (${x} ${y} ${z}, ${away(name)} blocks)` : `${name} (${x} ${y} ${z})`;
   }).join(', ');
 }
