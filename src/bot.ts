@@ -4,7 +4,7 @@
 import mineflayer, { type Bot } from 'mineflayer';
 import pathfinderPkg from 'mineflayer-pathfinder';
 import { canCommand, helpLines, parseCommand, type Command } from './commands.ts';
-import { loadPlaces, markPlace, placesLine, savePlaces, unmarkPlace, type Places } from './places.ts';
+import { loadPlaces, markPlace, nearestLine, placesLine, savePlaces, unmarkPlace, type Places } from './places.ts';
 import type { Config } from './config.ts';
 import { addReflexes } from './reflexes.ts';
 import { CliPlanner } from './planner/cli.ts';
@@ -202,8 +202,10 @@ export function run(bot: Bot, command: Command, player: string) {
       bot.pathfinder.stop();
       return bot.chat('Stopped.');
 
-    case 'where':
-      return bot.chat(`I'm at ${position(bot)}.`);
+    case 'where': {
+      const near = nearestLine(knownPlaces(), bot.entity.position);
+      return bot.chat(`I'm at ${position(bot)}${near ? `, ${near}` : ''}.`);
+    }
 
     case 'inventory': {
       const items = bot.inventory.items().map((item) => `${item.count} ${item.name}`);

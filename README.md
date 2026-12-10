@@ -68,7 +68,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!unmark <name>` | forgets a marked place (`!forget` works too) |
 | `!places` | lists the marked places, nearest first, with how many blocks away each one is |
 | `!stop` | stops what it's doing |
-| `!where` | says where it is |
+| `!where` | says where it is, and how far and which way from the nearest marked place (*"I'm at 12 64 -30, 32 blocks north of home."*) |
 | `!inventory` | lists what it carries |
 | `!wood <n>` | chops trees for n logs |
 | `!craft <item> [n]` | crafts something, making the table, planks and sticks it needs on the way |

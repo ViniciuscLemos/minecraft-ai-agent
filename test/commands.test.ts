@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canCommand, HELP, helpLines, parseCommand } from '../src/commands.ts';
 import { loadConfig } from '../src/config.ts';
-import { loadPlaces, markPlace, MAX_PLACES, placesLine, savePlaces, unmarkPlace, type Places } from '../src/places.ts';
+import { loadPlaces, markPlace, MAX_PLACES, nearestLine, placesLine, savePlaces, unmarkPlace, type Places } from '../src/places.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -131,6 +131,16 @@ describe('marked places', () => {
     const places: Places = { farm: { x: 100, y: 64, z: 0 }, home: { x: 10, y: 64, z: 0 }, mine: { x: 0, y: 34, z: 40 } };
     expect(placesLine(places, { x: 0.5, y: 64, z: 0.5 }))
       .toBe('home (10 64 0, 10 blocks), mine (0 34 40, 50 blocks), farm (100 64 0, 100 blocks)');
+  });
+
+  it('!where says how far and which way from the nearest one', () => {
+    const places: Places = { home: { x: 0, y: 64, z: 0 }, mine: { x: 200, y: 12, z: 0 } };
+    // north is -z, east is +x
+    expect(nearestLine(places, { x: 0.5, y: 64, z: -20 })).toBe('20 blocks north of home');
+    expect(nearestLine(places, { x: 9, y: 64, z: 9 })).toBe('13 blocks south-east of home');
+    expect(nearestLine(places, { x: 170, y: 20, z: 0 })).toBe('31 blocks west of mine');
+    expect(nearestLine(places, { x: 1, y: 64, z: 1 })).toBe('right at home');
+    expect(nearestLine({}, { x: 0, y: 64, z: 0 })).toBe('');
   });
 
   it('has a limit, but a name already marked can be moved', () => {

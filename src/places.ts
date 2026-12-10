@@ -46,6 +46,29 @@ export function unmarkPlace(places: Places, name: string): string | null {
   return null;
 }
 
+// north is -z and east is +x in Minecraft, the way the F3 screen says it
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+
+/**
+ * Where the bot stands compared to the nearest marked place, for !where: "12 blocks
+ * north-east of home". Coordinates alone don't say much in chat; a place you named does.
+ * Empty when nothing is marked.
+ */
+export function nearestLine(places: Places, from: Spot): string {
+  let best: [string, number] | null = null;
+  for (const [name, spot] of Object.entries(places)) {
+    const far = Math.hypot(spot.x - from.x, spot.y - from.y, spot.z - from.z);
+    if (!best || far < best[1]) best = [name, far];
+  }
+  if (!best) return '';
+  const [name, far] = best;
+  if (far < 3) return `right at ${name}`;
+  const spot = places[name]!;
+  const angle = Math.atan2(from.x - spot.x, spot.z - from.z) * 180 / Math.PI;
+  const side = COMPASS[((Math.round(angle / 45) % 8) + 8) % 8];
+  return `${Math.round(far)} blocks ${side} of ${name}`;
+}
+
 /**
  * "home (10 64 -20), mine (3 12 40)", by name. Given where the bot is, nearest first with
  * how far each one is, which is what you want to know before picking one to !goto.
