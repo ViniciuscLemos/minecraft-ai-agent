@@ -4,7 +4,7 @@
 import mineflayer, { type Bot } from 'mineflayer';
 import pathfinderPkg from 'mineflayer-pathfinder';
 import { canCommand, helpLines, parseCommand, type Command } from './commands.ts';
-import { loadPlaces, markPlace, nearestLine, placesLine, savePlaces, unmarkPlace, type Places } from './places.ts';
+import { loadPlaces, markPlace, nearestLine, placesLine, renamePlace, savePlaces, unmarkPlace, type Places } from './places.ts';
 import type { Config } from './config.ts';
 import { addReflexes } from './reflexes.ts';
 import { CliPlanner } from './planner/cli.ts';
@@ -145,7 +145,7 @@ function say(bot: Bot, message: string) {
 export function run(bot: Bot, command: Command, player: string) {
   const target = bot.players[player]?.entity;
   // any new order replaces the one it was working on
-  if (!['where', 'inventory', 'help', 'mark', 'unmark', 'places'].includes(command.name)) cancelTask(bot);
+  if (!['where', 'inventory', 'help', 'mark', 'unmark', 'rename', 'places'].includes(command.name)) cancelTask(bot);
 
   switch (command.name) {
     case 'help':
@@ -193,6 +193,13 @@ export function run(bot: Bot, command: Command, player: string) {
       if (error) return bot.chat(`${error} ${placesLine(knownPlaces())}`);
       savePlaces(PLACES_FILE, knownPlaces());
       return bot.chat(`Forgot ${command.place}.`);
+    }
+
+    case 'rename': {
+      const error = renamePlace(knownPlaces(), command.from, command.to);
+      if (error) return bot.chat(`${error} ${placesLine(knownPlaces())}`);
+      savePlaces(PLACES_FILE, knownPlaces());
+      return bot.chat(`${command.from} is now ${command.to}. !goto ${command.to} brings me there.`);
     }
 
     case 'places':

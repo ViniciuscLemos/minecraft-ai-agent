@@ -14,6 +14,7 @@ export type Command =
   | { name: 'goto'; place: string }
   | { name: 'mark'; place: string }
   | { name: 'unmark'; place: string }
+  | { name: 'rename'; from: string; to: string }
   | { name: 'places' }
   // runs one of the skills in src/skills, with the arguments it takes
   | { name: 'skill'; skill: string; args: Record<string, unknown> }
@@ -28,6 +29,7 @@ export const HELP = [
   '!goto <x> <z> or !goto <x> <y> <z> - walk to a place (or !goto home, after !mark home)',
   '!mark <name> - remember where you stand, like !mark home',
   '!unmark <name> - forget a marked place',
+  '!rename <old> <new> - give a marked place another name, like !rename base home',
   '!places - list the marked places, nearest first',
   '!stop - stop what it is doing',
   '!where - say where it is',
@@ -54,6 +56,7 @@ const ALIASES: Record<string, Command['name']> = {
   mark: 'mark',
   unmark: 'unmark',
   forget: 'unmark',
+  rename: 'rename',
   places: 'places',
 };
 
@@ -126,6 +129,12 @@ export function parseCommand(message: string): ParseResult {
     return args.length === 1 && PLACE_NAME.test(place)
       ? { ok: true, command: { name, place } }
       : { ok: false, error: `Use !${name} <name>, one word like !${name} home` };
+  }
+  if (name === 'rename') {
+    const [from = '', to = ''] = args.map((word) => word.toLowerCase());
+    return args.length === 2 && PLACE_NAME.test(from) && PLACE_NAME.test(to)
+      ? { ok: true, command: { name, from, to } }
+      : { ok: false, error: 'Use !rename <old name> <new name>, like !rename base home' };
   }
   if (name !== 'goto') return { ok: true, command: { name } } as ParseResult;
 

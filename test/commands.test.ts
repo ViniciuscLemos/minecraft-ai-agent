@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canCommand, HELP, helpLines, parseCommand } from '../src/commands.ts';
 import { loadConfig } from '../src/config.ts';
-import { loadPlaces, markPlace, MAX_PLACES, nearestLine, placesLine, savePlaces, unmarkPlace, type Places } from '../src/places.ts';
+import { loadPlaces, markPlace, MAX_PLACES, nearestLine, placesLine, renamePlace, savePlaces, unmarkPlace, type Places } from '../src/places.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -125,6 +125,22 @@ describe('marked places', () => {
     expect(unmarkPlace(places, 'home')).toBeNull();
     expect(Object.keys(places)).toEqual(['mine']);
     expect(unmarkPlace(places, 'home')).toBe("I don't know a place called home.");
+  });
+
+  it('can get another name and keep the spot', () => {
+    expect(parseCommand('!rename Base home')).toEqual({ ok: true, command: { name: 'rename', from: 'base', to: 'home' } });
+    expect(parseCommand('!rename base')).toEqual({ ok: false, error: 'Use !rename <old name> <new name>, like !rename base home' });
+    expect(parseCommand('!rename base my home')).toMatchObject({ ok: false });
+    expect(parseCommand('!rename base 42')).toMatchObject({ ok: false });
+    const places: Places = { base: { x: 10, y: 64, z: -20 }, mine: { x: 3, y: 12, z: 40 } };
+    expect(renamePlace(places, 'base', 'home')).toBeNull();
+    expect(places).toEqual({ mine: { x: 3, y: 12, z: 40 }, home: { x: 10, y: 64, z: -20 } });
+    expect(renamePlace(places, 'base', 'farm')).toBe("I don't know a place called base.");
+    expect(renamePlace(places, 'home', 'home')).toBe("It's already called home.");
+    // taking a name in use would lose that place without asking
+    expect(renamePlace(places, 'home', 'mine')).toBe("There's already a place called mine. !unmark mine first.");
+    expect(places.mine).toEqual({ x: 3, y: 12, z: 40 });
+    expect(helpLines('rename')).toEqual(['!rename <old> <new> - give a marked place another name, like !rename base home']);
   });
 
   it('are listed nearest first when the bot knows where it is', () => {

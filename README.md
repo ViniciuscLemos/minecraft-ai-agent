@@ -66,6 +66,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!goto <x> <z>` or `!goto <x> <y> <z>` | walks to a place; coordinates pasted from chat (`10, 64, -20`) or F3 (`XYZ: 10.5 / 64 / -20.3`) work too |
 | `!mark <name>` | remembers where you stand (`!mark home`), so `!goto home` walks back there. They're kept in `places.json`, so a restart doesn't lose them |
 | `!unmark <name>` | forgets a marked place (`!forget` works too) |
+| `!rename <old> <new>` | gives a marked place another name and keeps the spot (`!rename base home`); it won't take a name already in use |
 | `!places` | lists the marked places, nearest first, with how many blocks away each one is |
 | `!stop` | stops what it's doing |
 | `!where` | says where it is, and how far and which way from the nearest marked place (*"I'm at 12 64 -30, 32 blocks north of home."*) |

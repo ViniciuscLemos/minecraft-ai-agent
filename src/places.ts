@@ -46,6 +46,20 @@ export function unmarkPlace(places: Places, name: string): string | null {
   return null;
 }
 
+/**
+ * Gives a marked place another name, keeping where it is: "base" turned into "home"
+ * without walking back there to mark it again. Returns an error to say in chat, or null.
+ */
+export function renamePlace(places: Places, from: string, to: string): string | null {
+  if (!(from in places)) return `I don't know a place called ${from}.`;
+  if (from === to) return `It's already called ${to}.`;
+  // marking over a name is on purpose with !mark; here it would lose a place without asking
+  if (to in places) return `There's already a place called ${to}. !unmark ${to} first.`;
+  places[to] = places[from]!;
+  delete places[from];
+  return null;
+}
+
 // north is -z and east is +x in Minecraft, the way the F3 screen says it
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
