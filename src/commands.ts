@@ -12,7 +12,8 @@ export type Command =
   | { name: 'goto'; x: number; y: number | null; z: number }
   // a place marked before with !mark
   | { name: 'goto'; place: string }
-  | { name: 'mark'; place: string }
+  // with a spot, marks those coordinates instead of where the player stands
+  | { name: 'mark'; place: string; spot?: { x: number; y: number; z: number } }
   | { name: 'unmark'; place: string }
   | { name: 'rename'; from: string; to: string }
   | { name: 'places' }
@@ -27,7 +28,7 @@ export const HELP = [
   '!follow - follow you around',
   '!come - walk to where you are',
   '!goto <x> <z> or !goto <x> <y> <z> - walk to a place (or !goto home, after !mark home)',
-  '!mark <name> - remember where you stand, like !mark home',
+  '!mark <name> [x y z] - remember where you stand, like !mark home, or a spot you saw, like !mark village 120 70 -340',
   '!unmark <name> - forget a marked place',
   '!rename <old> <new> - give a marked place another name, like !rename base home',
   '!places - list the marked places, nearest first',
@@ -124,6 +125,16 @@ export function parseCommand(message: string): ParseResult {
   }
 
   if (name === 'help') return { ok: true, command: args[0] ? { name, topic: args[0] } : { name } };
+  if (name === 'mark' && args.length > 1) {
+    // a village seen from far or coordinates a friend sent: no need to walk there to mark it
+    const place = args[0]!.toLowerCase();
+    const numbers = coordinates(args.slice(1));
+    if (!PLACE_NAME.test(place) || numbers?.length !== 3) {
+      return { ok: false, error: 'Use !mark <name> or !mark <name> <x> <y> <z>, like !mark village 120 70 -340' };
+    }
+    const [x, y, z] = numbers as [number, number, number];
+    return { ok: true, command: { name, place, spot: { x, y, z } } };
+  }
   if (name === 'mark' || name === 'unmark') {
     const place = (args[0] ?? '').toLowerCase();
     return args.length === 1 && PLACE_NAME.test(place)
@@ -141,14 +152,20 @@ export function parseCommand(message: string): ParseResult {
   const place = args.length === 1 ? args[0]!.toLowerCase() : '';
   if (PLACE_NAME.test(place)) return { ok: true, command: { name: 'goto', place } };
 
-  // coordinates come pasted the way the game shows them: "10, 64, -20" from chat or
-  // "XYZ: 10.5 / 64 / -20.3" from the F3 screen, so commas, slashes and the label are dropped
-  const numbers = args.join(' ').replace(/^xyz:/i, '').split(/[\s,/]+/).filter(Boolean).map(Number);
-  if ((numbers.length !== 2 && numbers.length !== 3) || numbers.some((n) => !Number.isFinite(n))) {
+  const numbers = coordinates(args);
+  if (!numbers || (numbers.length !== 2 && numbers.length !== 3)) {
     return { ok: false, error: 'Use !goto <x> <z> or !goto <x> <y> <z>' };
   }
   const [x, y, z] = numbers.length === 2 ? [numbers[0], null, numbers[1]] : numbers;
   return { ok: true, command: { name: 'goto', x: x!, y, z: z! } };
+}
+
+// coordinates come pasted the way the game shows them: "10, 64, -20" from chat or
+// "XYZ: 10.5 / 64 / -20.3" from the F3 screen, so commas, slashes and the label are dropped.
+// Null when something in there isn't a number
+function coordinates(args: string[]): number[] | null {
+  const numbers = args.join(' ').replace(/^xyz:/i, '').split(/[\s,/]+/).filter(Boolean).map(Number);
+  return numbers.some((n) => !Number.isFinite(n)) ? null : numbers;
 }
 
 // edit distance, to catch a typo like !folow or !crfat

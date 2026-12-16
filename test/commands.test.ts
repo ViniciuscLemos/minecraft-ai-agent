@@ -100,6 +100,23 @@ describe('marked places', () => {
     expect(parseCommand('!mark 42')).toMatchObject({ ok: false });
   });
 
+  it('!mark also takes coordinates, typed or pasted from F3', () => {
+    expect(parseCommand('!mark Village 120 70 -340')).toEqual(
+      { ok: true, command: { name: 'mark', place: 'village', spot: { x: 120, y: 70, z: -340 } } });
+    expect(parseCommand('!mark village XYZ: 120.5 / 70 / -340.3')).toEqual(
+      { ok: true, command: { name: 'mark', place: 'village', spot: { x: 120.5, y: 70, z: -340.3 } } });
+    expect(parseCommand('!mark village 120, 70, -340')).toMatchObject({ ok: true });
+    // a spot needs the height too, and the name still comes first
+    const usage = 'Use !mark <name> or !mark <name> <x> <y> <z>, like !mark village 120 70 -340';
+    expect(parseCommand('!mark village 120 -340')).toEqual({ ok: false, error: usage });
+    expect(parseCommand('!mark 120 70 -340')).toEqual({ ok: false, error: usage });
+    expect(parseCommand('!mark village up 70 -340')).toEqual({ ok: false, error: usage });
+    // and it's rounded down to the block like any other mark
+    const places: Places = {};
+    markPlace(places, 'village', { x: 120.5, y: 70, z: -340.3 });
+    expect(places.village).toEqual({ x: 120, y: 70, z: -341 });
+  });
+
   it('are kept in a file, rounded down to the block', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'places-')), 'places.json');
     expect(loadPlaces(file)).toEqual({});

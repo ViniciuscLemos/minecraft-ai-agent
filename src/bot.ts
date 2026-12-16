@@ -179,8 +179,9 @@ export function run(bot: Bot, command: Command, player: string) {
       return bot.chat(`Going to ${command.x} ${command.y ?? '~'} ${command.z}.`);
 
     case 'mark': {
-      // where the player stands; the bot's own spot when the player is too far to see
-      const spot = (target ?? bot.entity).position;
+      // coordinates typed with it, or where the player stands; the bot's own spot when
+      // the player is too far to see
+      const spot = command.spot ?? (target ?? bot.entity).position;
       const error = markPlace(knownPlaces(), command.place, spot);
       if (error) return bot.chat(error);
       savePlaces(PLACES_FILE, knownPlaces());
