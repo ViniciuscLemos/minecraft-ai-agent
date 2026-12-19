@@ -17,6 +17,8 @@ export type Command =
   | { name: 'unmark'; place: string }
   | { name: 'rename'; from: string; to: string }
   | { name: 'places' }
+  // tosses items to the player; no amount means all of that kind
+  | { name: 'give'; item: string; amount?: number }
   // runs one of the skills in src/skills, with the arguments it takes
   | { name: 'skill'; skill: string; args: Record<string, unknown> }
   // a request in plain words, for the planner
@@ -35,6 +37,7 @@ export const HELP = [
   '!stop - stop what it is doing',
   '!where - say where it is',
   '!inventory - list what it carries',
+  '!give <item> [n] - walk over and toss you something it carries, like !give logs 10 (all of it without n)',
   '!wood <n> - chop trees for n logs',
   '!craft <item> [n] - craft something, like !craft wooden_pickaxe',
   '!mine <block> [n] - mine blocks it can see, like !mine stone 3',
@@ -59,6 +62,7 @@ const ALIASES: Record<string, Command['name']> = {
   forget: 'unmark',
   rename: 'rename',
   places: 'places',
+  give: 'give',
 };
 
 // commands that start a skill: the words after the command become its arguments
@@ -146,6 +150,14 @@ export function parseCommand(message: string): ParseResult {
     return args.length === 2 && PLACE_NAME.test(from) && PLACE_NAME.test(to)
       ? { ok: true, command: { name, from, to } }
       : { ok: false, error: 'Use !rename <old name> <new name>, like !rename base home' };
+  }
+  if (name === 'give') {
+    // "!give oak log 10": the last word is the amount when it's a number, like !craft
+    const last = args.at(-1) ?? '';
+    const amount = /^\d+$/.test(last) && args.length > 1 ? Number(last) : undefined;
+    const item = (amount === undefined ? args : args.slice(0, -1)).join(' ').toLowerCase();
+    if (!item || amount === 0) return { ok: false, error: 'Use !give <item> [how many], like !give logs 10' };
+    return { ok: true, command: amount === undefined ? { name, item } : { name, item, amount } };
   }
   if (name !== 'goto') return { ok: true, command: { name } } as ParseResult;
 

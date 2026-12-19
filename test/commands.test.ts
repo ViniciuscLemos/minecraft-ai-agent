@@ -27,6 +27,14 @@ describe('parseCommand', () => {
     expect(parseCommand('!inv')).toEqual({ ok: true, command: { name: 'inventory' } });
   });
 
+  it('give with or without an amount', () => {
+    expect(parseCommand('!give oak log 10')).toEqual({ ok: true, command: { name: 'give', item: 'oak log', amount: 10 } });
+    expect(parseCommand('!give Cobblestone')).toEqual({ ok: true, command: { name: 'give', item: 'cobblestone' } });
+    expect(parseCommand('!give')).toEqual({ ok: false, error: 'Use !give <item> [how many], like !give logs 10' });
+    expect(parseCommand('!give stick 0')).toMatchObject({ ok: false });
+    expect(helpLines('give')).toHaveLength(1);
+  });
+
   it('goto with 2 or 3 numbers', () => {
     expect(parseCommand('!goto 10 -20')).toEqual({ ok: true, command: { name: 'goto', x: 10, y: null, z: -20 } });
     expect(parseCommand('!goto 1.5 64 3')).toEqual({ ok: true, command: { name: 'goto', x: 1.5, y: 64, z: 3 } });

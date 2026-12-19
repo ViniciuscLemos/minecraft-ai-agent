@@ -71,6 +71,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!stop` | stops what it's doing |
 | `!where` | says where it is, and how far and which way from the nearest marked place (*"I'm at 12 64 -30, 32 blocks north of home."*) |
 | `!inventory` | lists what it carries |
+| `!give <item> [n]` | walks up to you and tosses the item over. It takes it the way people type it: `!give logs 10` hands any kind of log, biggest pile first, and `cobble` is cobblestone. Without `n` it gives all of it; with less than asked it gives what it has and says so |
 | `!wood <n>` | chops trees for n logs |
 | `!craft <item> [n]` | crafts something, making the table, planks and sticks it needs on the way |
 | `!mine <block> [n]` | mines blocks it can see, and says which tool is missing if it can't |

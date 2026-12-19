@@ -7,11 +7,13 @@ import { canCommand, helpLines, parseCommand, type Command } from './commands.ts
 import { loadPlaces, markPlace, nearestLine, placesLine, renamePlace, savePlaces, unmarkPlace, type Places } from './places.ts';
 import type { Config } from './config.ts';
 import { addReflexes } from './reflexes.ts';
+import { giveLine, pickToGive } from './give.ts';
 import { CliPlanner } from './planner/cli.ts';
 import { carryOut, PlanError, type Planner } from './planner/index.ts';
 import { ScriptedPlanner } from './planner/scripted.ts';
 import { worldState } from './planner/state.ts';
 import { findSkill, SkillError, type SkillContext } from './skills/index.ts';
+import { walk } from './skills/context.ts';
 
 const { pathfinder, Movements, goals } = pathfinderPkg;
 
@@ -218,6 +220,22 @@ export function run(bot: Bot, command: Command, player: string) {
     case 'inventory': {
       const items = bot.inventory.items().map((item) => `${item.count} ${item.name}`);
       return bot.chat(items.length ? `I have: ${items.join(', ')}` : 'My inventory is empty.');
+    }
+
+    case 'give': {
+      if (!target) return bot.chat("I can't see you. Come closer.");
+      const pick = pickToGive(bot.inventory.items(), command.item, command.amount);
+      if (!pick.ok) return bot.chat(pick.error);
+      // walks up close (a toss only flies a few blocks), faces the player and throws
+      void runTask(bot, `give ${command.item}`, async (ctx) => {
+        const { x, y, z } = target.position.floored();
+        await walk(ctx, new goals.GoalNear(x, y, z, 2), player);
+        await bot.lookAt(target.position.offset(0, 1.6, 0));
+        for (const stack of pick.stacks) await bot.toss(stack.type, null, stack.count);
+        const short = command.amount !== undefined && pick.total < command.amount ? ` (all I had, not ${command.amount})` : '';
+        return `Here you go: ${giveLine(pick.stacks)}${short}.`;
+      });
+      return;
     }
 
     case 'skill':
