@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vec3 } from 'vec3';
-import { BLUEPRINTS, cottage, farmhouse, house, materialsNeeded, outsideSpot, type Blueprint } from '../src/skills/build.ts';
+import { BLUEPRINTS, cottage, farmhouse, house, materialsLacking, materialsNeeded, needLine, outsideSpot, type Blueprint } from '../src/skills/build.ts';
 
 describe('house blueprint', () => {
   it('has walls with a door gap and a full roof', () => {
@@ -53,6 +53,34 @@ describe('cottage blueprint', () => {
       oak_stairs: 54,
       oak_door: 1,
     });
+  });
+});
+
+describe('what a build still lacks', () => {
+  it('counts any wood as planks or logs, across stacks', () => {
+    const items = [
+      { name: 'oak_planks', count: 40 },
+      { name: 'birch_planks', count: 7 },
+      { name: 'spruce_log', count: 32 },
+      { name: 'oak_door', count: 3 },
+    ];
+    expect(materialsLacking(cottage().blocks, items)).toEqual([
+      { material: 'planks', lack: 10 },
+      { material: 'glass_pane', lack: 6 },
+      { material: 'oak_stairs', lack: 54 },
+    ]);
+  });
+
+  it('says it in one line for the chat', () => {
+    expect(needLine('hut', [])).toBe('A hut takes 38 blocks. I still need 38 planks.');
+    expect(needLine('hut', [{ name: 'oak_planks', count: 20 }])).toBe('A hut takes 38 blocks. I still need 18 planks.');
+    expect(needLine('hut', [{ name: 'oak_planks', count: 38 }])).toBe('I have everything for a hut. !build hut starts it.');
+    expect(needLine('castle', [])).toContain('I can build: farmhouse, cottage, house, hut.');
+    expect(needLine('constructor', [])).toContain("I don't know how to build");
+  });
+
+  it('fits in one chat message, even for the farmhouse with nothing in hand', () => {
+    expect(needLine('farmhouse', []).length).toBeLessThanOrEqual(256);
   });
 });
 

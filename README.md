@@ -76,6 +76,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!craft <item> [n]` | crafts something, making the table, planks and sticks it needs on the way |
 | `!mine <block> [n]` | mines blocks it can see, and says which tool is missing if it can't |
 | `!build <farmhouse\|cottage\|house\|hut>` | builds next to it, and lists the missing materials if it can't |
+| `!need <farmhouse\|cottage\|house\|hut>` | says what it still lacks for that build, counting what it carries (*"A hut takes 38 blocks. I still need 18 planks."*), without starting it or stopping what it's doing. For the farmhouse it counts the default woods |
 | `!do <anything>` | asks in plain words, like `!do make a furnace`: the AI plans the steps, the bot runs them |
 
 `!help craft` shows just that command instead of the whole list. Item names can be typed with spaces (`!craft wooden pickaxe 2`), and a mistyped command gets a suggestion (`!folow` -> did you mean !follow?).

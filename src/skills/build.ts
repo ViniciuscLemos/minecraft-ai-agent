@@ -246,6 +246,33 @@ export function materialsNeeded(blocks: BlueprintBlock[]) {
   return needed;
 }
 
+export interface Lack {
+  material: Material;
+  lack: number;
+}
+
+/** What these blocks take that the inventory doesn't have yet. */
+export function materialsLacking(blocks: BlueprintBlock[], items: { name: string; count: number }[]): Lack[] {
+  return [...materialsNeeded(blocks)]
+    .map(([material, count]) => {
+      const has = items.filter((item) => matches(material)(item.name)).reduce((sum, item) => sum + item.count, 0);
+      return { material, lack: count - has };
+    })
+    .filter(({ lack }) => lack > 0);
+}
+
+/** The answer to "!need hut": the shopping list, without starting the build. */
+export function needLine(name: string, items: { name: string; count: number }[]) {
+  const make = Object.hasOwn(BLUEPRINTS, name) ? BLUEPRINTS[name] : undefined;
+  if (!make) return `I don't know how to build a "${name}". I can build: ${Object.keys(BLUEPRINTS).join(', ')}.`;
+  const { blocks } = make();
+  const lacking = materialsLacking(blocks, items);
+  // no "more" before each one: the farmhouse's list has to fit in a 256 character message
+  return lacking.length
+    ? `A ${name} takes ${blocks.length} blocks. I still need ${lacking.map(({ material, lack }) => `${lack} ${material}`).join(', ')}.`
+    : `I have everything for a ${name}. !build ${name} starts it.`;
+}
+
 // where a build stopped halfway (out of blocks, a path that took too long...): asked again
 // it goes back to finish that house instead of looking for new ground. A survival run
 // once left half a farmhouse on the surface and then tried to start over in a cave.
@@ -265,11 +292,9 @@ export async function build(ctx: SkillContext, name: string, origin?: Vec3, pale
     .map((block) => ({ ...block, pos: corner.plus(block.at) }))
     .filter((block) => !isPlaced(block.material, bot.blockAt(block.pos)?.name ?? ''));
 
-  const missing = [...materialsNeeded(todo)]
-    .map(([material, count]) => ({ material, lack: count - countItem(bot, matches(material)) }))
-    .filter(({ lack }) => lack > 0);
-  if (missing.length) {
-    const list = missing.map(({ material, lack }) => `${lack} more ${material}`).join(', ');
+  const lacking = materialsLacking(todo, bot.inventory.items());
+  if (lacking.length) {
+    const list = lacking.map(({ material, lack }) => `${lack} more ${material}`).join(', ');
     throw new SkillError(`To build a ${blueprint.name} I need ${list}.`);
   }
 

@@ -19,6 +19,8 @@ export type Command =
   | { name: 'places' }
   // tosses items to the player; no amount means all of that kind
   | { name: 'give'; item: string; amount?: number }
+  // the materials a build still lacks, without building
+  | { name: 'need'; structure: string }
   // runs one of the skills in src/skills, with the arguments it takes
   | { name: 'skill'; skill: string; args: Record<string, unknown> }
   // a request in plain words, for the planner
@@ -43,6 +45,7 @@ export const HELP = [
   '!mine <block> [n] - mine blocks it can see, like !mine stone 3',
   '!place <item> - put a block down next to it',
   '!build <farmhouse|cottage|house|hut> - build next to it',
+  '!need <farmhouse|cottage|house|hut> - list the materials it still lacks for it, without building',
   '!do <anything> - ask in plain words, like !do make a furnace',
 ];
 
@@ -63,6 +66,7 @@ const ALIASES: Record<string, Command['name']> = {
   rename: 'rename',
   places: 'places',
   give: 'give',
+  need: 'need',
 };
 
 // commands that start a skill: the words after the command become its arguments
@@ -158,6 +162,11 @@ export function parseCommand(message: string): ParseResult {
     const item = (amount === undefined ? args : args.slice(0, -1)).join(' ').toLowerCase();
     if (!item || amount === 0) return { ok: false, error: 'Use !give <item> [how many], like !give logs 10' };
     return { ok: true, command: amount === undefined ? { name, item } : { name, item, amount } };
+  }
+  if (name === 'need') {
+    return args.length === 1
+      ? { ok: true, command: { name, structure: args[0]!.toLowerCase() } }
+      : { ok: false, error: 'Use !need <farmhouse|cottage|house|hut>' };
   }
   if (name !== 'goto') return { ok: true, command: { name } } as ParseResult;
 

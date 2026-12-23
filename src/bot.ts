@@ -13,6 +13,7 @@ import { carryOut, PlanError, type Planner } from './planner/index.ts';
 import { ScriptedPlanner } from './planner/scripted.ts';
 import { worldState } from './planner/state.ts';
 import { findSkill, SkillError, type SkillContext } from './skills/index.ts';
+import { needLine } from './skills/build.ts';
 import { walk } from './skills/context.ts';
 
 const { pathfinder, Movements, goals } = pathfinderPkg;
@@ -147,7 +148,7 @@ function say(bot: Bot, message: string) {
 export function run(bot: Bot, command: Command, player: string) {
   const target = bot.players[player]?.entity;
   // any new order replaces the one it was working on
-  if (!['where', 'inventory', 'help', 'mark', 'unmark', 'rename', 'places'].includes(command.name)) cancelTask(bot);
+  if (!['where', 'inventory', 'help', 'mark', 'unmark', 'rename', 'places', 'need'].includes(command.name)) cancelTask(bot);
 
   switch (command.name) {
     case 'help':
@@ -221,6 +222,9 @@ export function run(bot: Bot, command: Command, player: string) {
       const items = bot.inventory.items().map((item) => `${item.count} ${item.name}`);
       return bot.chat(items.length ? `I have: ${items.join(', ')}` : 'My inventory is empty.');
     }
+
+    case 'need':
+      return bot.chat(needLine(command.structure, bot.inventory.items()));
 
     case 'give': {
       if (!target) return bot.chat("I can't see you. Come closer.");

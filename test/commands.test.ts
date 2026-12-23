@@ -35,6 +35,12 @@ describe('parseCommand', () => {
     expect(helpLines('give')).toHaveLength(1);
   });
 
+  it('need takes one structure', () => {
+    expect(parseCommand('!need Farmhouse')).toEqual({ ok: true, command: { name: 'need', structure: 'farmhouse' } });
+    expect(parseCommand('!need')).toEqual({ ok: false, error: 'Use !need <farmhouse|cottage|house|hut>' });
+    expect(helpLines('need')).toHaveLength(1);
+  });
+
   it('goto with 2 or 3 numbers', () => {
     expect(parseCommand('!goto 10 -20')).toEqual({ ok: true, command: { name: 'goto', x: 10, y: null, z: -20 } });
     expect(parseCommand('!goto 1.5 64 3')).toEqual({ ok: true, command: { name: 'goto', x: 1.5, y: 64, z: 3 } });
