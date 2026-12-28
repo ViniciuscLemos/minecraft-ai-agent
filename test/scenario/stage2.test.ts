@@ -99,6 +99,34 @@ describe('skills', () => {
   });
 });
 
+describe('!sleep', () => {
+  it('waits for the night, uses the bed it carries, gets up on !stop and sleeps until morning', async () => {
+    server.command('time set 6000');
+    await waitFor(() => agent.time.timeOfDay < 7000, 'the bot to see it is day');
+    const early = nextChat(owner, BOT, /still day/);
+    owner.chat('!sleep');
+    await early;
+
+    server.command('time set 13000');
+    server.command(`give ${BOT} minecraft:red_bed`);
+    await waitFor(() => agent.time.timeOfDay >= 13_000 && countItem(agent, (name) => name === 'red_bed') === 1, 'night and a bed');
+    // the player is still up, so the night stays and so does the bot, until it's told to stop
+    const inBed = nextChat(owner, BOT, /^In bed/, 30_000);
+    owner.chat('!sleep');
+    await inBed;
+    expect(agent.isSleeping).toBe(true);
+    owner.chat('!stop');
+    await waitFor(() => !agent.isSleeping, 'the bot to get up');
+
+    // now half the players are enough: the same bed, and the morning comes
+    server.command('gamerule playersSleepingPercentage 50');
+    const morning = nextChat(owner, BOT, /^Good morning/, 40_000);
+    owner.chat('!sleep');
+    await morning;
+    expect(agent.isSleeping).toBe(false);
+  }, 100_000);
+});
+
 describe('reflexes', () => {
   it('eats when it gets hungry', async () => {
     server.command(`give ${BOT} minecraft:bread 5`);

@@ -25,6 +25,8 @@ describe('parseCommand', () => {
     expect(parseCommand('  !STOP ')).toEqual({ ok: true, command: { name: 'stop' } });
     expect(parseCommand('!here')).toEqual({ ok: true, command: { name: 'come' } });
     expect(parseCommand('!inv')).toEqual({ ok: true, command: { name: 'inventory' } });
+    expect(parseCommand('!bed')).toEqual({ ok: true, command: { name: 'sleep' } });
+    expect(helpLines('sleep')).toHaveLength(1);
   });
 
   it('give with or without an amount', () => {

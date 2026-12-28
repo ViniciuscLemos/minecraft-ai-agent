@@ -15,6 +15,7 @@ import { worldState } from './planner/state.ts';
 import { findSkill, SkillError, type SkillContext } from './skills/index.ts';
 import { needLine } from './skills/build.ts';
 import { walk } from './skills/context.ts';
+import { goToBed } from './sleep.ts';
 
 const { pathfinder, Movements, goals } = pathfinderPkg;
 
@@ -217,6 +218,10 @@ export function run(bot: Bot, command: Command, player: string) {
       const near = nearestLine(knownPlaces(), bot.entity.position);
       return bot.chat(`I'm at ${position(bot)}${near ? `, ${near}` : ''}.`);
     }
+
+    case 'sleep':
+      void runTask(bot, 'sleep', goToBed);
+      return;
 
     case 'inventory': {
       const items = bot.inventory.items().map((item) => `${item.count} ${item.name}`);

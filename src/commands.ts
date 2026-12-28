@@ -8,6 +8,7 @@ export type Command =
   | { name: 'come' }
   | { name: 'stop' }
   | { name: 'where' }
+  | { name: 'sleep' }
   | { name: 'inventory' }
   | { name: 'goto'; x: number; y: number | null; z: number }
   // a place marked before with !mark
@@ -38,6 +39,7 @@ export const HELP = [
   '!places - list the marked places, nearest first',
   '!stop - stop what it is doing',
   '!where - say where it is',
+  '!sleep - go to a bed nearby (or the one it carries), so the night can pass',
   '!inventory - list what it carries',
   '!give <item> [n] - walk over and toss you something it carries, like !give logs 10 (all of it without n)',
   '!wood <n> - chop trees for n logs',
@@ -57,6 +59,8 @@ const ALIASES: Record<string, Command['name']> = {
   stop: 'stop',
   where: 'where',
   pos: 'where',
+  sleep: 'sleep',
+  bed: 'sleep',
   inventory: 'inventory',
   inv: 'inventory',
   goto: 'goto',

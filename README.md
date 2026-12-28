@@ -71,6 +71,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!stop` | stops what it's doing |
 | `!where` | says where it is, and how far and which way from the nearest marked place (*"I'm at 12 64 -30, 32 blocks north of home."*) |
 | `!inventory` | lists what it carries |
+| `!sleep` | goes to the nearest free bed within 32 blocks, or puts down the one it carries, and stays there until morning. The game only skips the night when everyone is in bed, so a bot standing around was keeping me up. By day it says how long until beds work; `!stop` or any new order gets it up (`!bed` works too) |
 | `!give <item> [n]` | walks up to you and tosses the item over. It takes it the way people type it: `!give logs 10` hands any kind of log, biggest pile first, and `cobble` is cobblestone. Without `n` it gives all of it; with less than asked it gives what it has and says so |
 | `!wood <n>` | chops trees for n logs |
 | `!craft <item> [n]` | crafts something, making the table, planks and sticks it needs on the way |
