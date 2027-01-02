@@ -73,6 +73,7 @@ Then open Minecraft 1.21.1, join `localhost` and type in the chat:
 | `!inventory` | lists what it carries |
 | `!sleep` | goes to the nearest free bed within 32 blocks, or puts down the one it carries, and stays there until morning. The game only skips the night when everyone is in bed, so a bot standing around was keeping me up. By day it says how long until beds work; `!stop` or any new order gets it up (`!bed` works too) |
 | `!give <item> [n]` | walks up to you and tosses the item over. It takes it the way people type it: `!give logs 10` hands any kind of log, biggest pile first, and `cobble` is cobblestone. Without `n` it gives all of it; with less than asked it gives what it has and says so |
+| `!store [item] [n]` | empties its pockets into the chests and barrels within 32 blocks, nearest first, going on to the next when one is full. It keeps its tools, armor, torches, bed and food. With an item it puts away only that (`!store dirt`, `!store cobble 64`), gear and food included (`!deposit` works too) |
 | `!wood <n>` | chops trees for n logs |
 | `!craft <item> [n]` | crafts something, making the table, planks and sticks it needs on the way |
 | `!mine <block> [n]` | mines blocks it can see, and says which tool is missing if it can't |

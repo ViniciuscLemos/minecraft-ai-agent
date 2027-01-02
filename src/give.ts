@@ -33,22 +33,26 @@ export function pickToGive(items: Carried[], wanted: string, amount?: number): G
     return { ok: false, error: have.length ? `I don't have any ${wanted}. I have: ${have.join(', ')}` : `I don't have any ${wanted}, my inventory is empty.` };
   }
 
-  // the same kind can be in several stacks: added up per kind, biggest first
-  const kinds = new Map<string, { name: string; type: number; count: number }>();
-  for (const item of matching) {
-    const kind = kinds.get(item.name) ?? { name: item.name, type: item.type, count: 0 };
-    kind.count += item.count;
-    kinds.set(item.name, kind);
-  }
   let left = amount ?? Infinity;
   const stacks = [];
-  for (const kind of [...kinds.values()].sort((a, b) => b.count - a.count)) {
+  for (const kind of byKind(matching)) {
     if (left <= 0) break;
     const count = Math.min(kind.count, left);
     stacks.push({ ...kind, count });
     left -= count;
   }
   return { ok: true, stacks, total: stacks.reduce((sum, s) => sum + s.count, 0) };
+}
+
+/** The same kind can be in several stacks: added up per kind, biggest first. */
+export function byKind(items: Carried[]): Carried[] {
+  const kinds = new Map<string, Carried>();
+  for (const item of items) {
+    const kind = kinds.get(item.name) ?? { name: item.name, type: item.type, count: 0 };
+    kind.count += item.count;
+    kinds.set(item.name, kind);
+  }
+  return [...kinds.values()].sort((a, b) => b.count - a.count);
 }
 
 /** "10 oak_log and 2 birch_log", for the chat. */

@@ -37,6 +37,14 @@ describe('parseCommand', () => {
     expect(helpLines('give')).toHaveLength(1);
   });
 
+  it('store takes everything, one thing or some of it', () => {
+    expect(parseCommand('!store')).toEqual({ ok: true, command: { name: 'store' } });
+    expect(parseCommand('!deposit Oak Log')).toEqual({ ok: true, command: { name: 'store', item: 'oak log' } });
+    expect(parseCommand('!store cobble 64')).toEqual({ ok: true, command: { name: 'store', item: 'cobble', amount: 64 } });
+    for (const bad of ['!store 64', '!store dirt 0']) expect(parseCommand(bad), bad).toMatchObject({ ok: false });
+    expect(helpLines('store')).toHaveLength(1);
+  });
+
   it('need takes one structure', () => {
     expect(parseCommand('!need Farmhouse')).toEqual({ ok: true, command: { name: 'need', structure: 'farmhouse' } });
     expect(parseCommand('!need')).toEqual({ ok: false, error: 'Use !need <farmhouse|cottage|house|hut>' });

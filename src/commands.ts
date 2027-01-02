@@ -20,6 +20,8 @@ export type Command =
   | { name: 'places' }
   // tosses items to the player; no amount means all of that kind
   | { name: 'give'; item: string; amount?: number }
+  // puts things away in the chests around; no item means all but its gear and food
+  | { name: 'store'; item?: string; amount?: number }
   // the materials a build still lacks, without building
   | { name: 'need'; structure: string }
   // runs one of the skills in src/skills, with the arguments it takes
@@ -42,6 +44,7 @@ export const HELP = [
   '!sleep - go to a bed nearby (or the one it carries), so the night can pass',
   '!inventory - list what it carries',
   '!give <item> [n] - walk over and toss you something it carries, like !give logs 10 (all of it without n)',
+  '!store [item] [n] - put what it carries in the chests nearby, all but its gear and food (or just one thing, like !store dirt)',
   '!wood <n> - chop trees for n logs',
   '!craft <item> [n] - craft something, like !craft wooden_pickaxe',
   '!mine <block> [n] - mine blocks it can see, like !mine stone 3',
@@ -70,6 +73,8 @@ const ALIASES: Record<string, Command['name']> = {
   rename: 'rename',
   places: 'places',
   give: 'give',
+  store: 'store',
+  deposit: 'store',
   need: 'need',
 };
 
@@ -159,11 +164,15 @@ export function parseCommand(message: string): ParseResult {
       ? { ok: true, command: { name, from, to } }
       : { ok: false, error: 'Use !rename <old name> <new name>, like !rename base home' };
   }
-  if (name === 'give') {
+  if (name === 'give' || name === 'store') {
+    if (name === 'store' && !args.length) return { ok: true, command: { name } };
     // "!give oak log 10": the last word is the amount when it's a number, like !craft
     const last = args.at(-1) ?? '';
     const amount = /^\d+$/.test(last) && args.length > 1 ? Number(last) : undefined;
     const item = (amount === undefined ? args : args.slice(0, -1)).join(' ').toLowerCase();
+    if (name === 'store' && (amount === 0 || /^\d+$/.test(item))) {
+      return { ok: false, error: 'Use !store, or !store <item> [how many], like !store cobble 64' };
+    }
     if (!item || amount === 0) return { ok: false, error: 'Use !give <item> [how many], like !give logs 10' };
     return { ok: true, command: amount === undefined ? { name, item } : { name, item, amount } };
   }

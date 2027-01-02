@@ -16,6 +16,7 @@ import { findSkill, SkillError, type SkillContext } from './skills/index.ts';
 import { needLine } from './skills/build.ts';
 import { walk } from './skills/context.ts';
 import { goToBed } from './sleep.ts';
+import { store } from './store.ts';
 
 const { pathfinder, Movements, goals } = pathfinderPkg;
 
@@ -221,6 +222,10 @@ export function run(bot: Bot, command: Command, player: string) {
 
     case 'sleep':
       void runTask(bot, 'sleep', goToBed);
+      return;
+
+    case 'store':
+      void runTask(bot, `store ${command.item ?? 'everything'}`, (ctx) => store(ctx, command.item, command.amount));
       return;
 
     case 'inventory': {

@@ -127,6 +127,51 @@ describe('!sleep', () => {
   }, 100_000);
 });
 
+describe('!store', () => {
+  const inChest = async (pos: Vec3, name: string) => {
+    const chest = await agent.openContainer(agent.blockAt(pos)!);
+    const count = chest.containerCount(agent.registry.itemsByName[name]!.id, null);
+    chest.close();
+    await sleep(300);
+    return count;
+  };
+
+  it('puts the haul in the chest, keeps the gear, and uses the next chest when one is full', async () => {
+    const [near, far] = [new Vec3(22, -60, -20), new Vec3(26, -60, -20)];
+    server.command(`clear ${BOT}`);
+    server.command(`tp ${BOT} 20 -60 -20`);
+    await waitFor(() => agent.entity.position.distanceTo(new Vec3(20.5, -60, -19.5)) < 2, 'the bot to be teleported');
+
+    const none = nextChat(owner, BOT, /nothing to put away/);
+    owner.chat('!store');
+    await none;
+
+    // the near one only has room for 10 more cobblestone
+    server.command(`setblock ${near.x} ${near.y} ${near.z} minecraft:chest`);
+    for (let slot = 0; slot < 27; slot++) {
+      server.command(`item replace block ${near.x} ${near.y} ${near.z} container.${slot} with minecraft:cobblestone ${slot ? 64 : 54}`);
+    }
+    server.command(`setblock ${far.x} ${far.y} ${far.z} minecraft:barrel`);
+    for (const given of ['cobblestone 70', 'dirt 5', 'stone_pickaxe', 'bread 3']) server.command(`give ${BOT} minecraft:${given}`);
+    await waitFor(() => countItem(agent, (name) => name === 'bread') === 3 && agent.blockAt(far)?.name === 'barrel', 'the items and the barrel');
+
+    const stored = nextChat(owner, BOT, /^Put /, 30_000);
+    owner.chat('!store');
+    expect(await stored).toBe('Put 70 cobblestone and 5 dirt in 2 chests.');
+    const carried = agent.inventory.items().map((item) => `${item.count} ${item.name}`).sort();
+    expect(carried).toEqual(['1 stone_pickaxe', '3 bread']);
+    expect(await inChest(near, 'cobblestone')).toBe(27 * 64);
+    expect(await inChest(far, 'cobblestone')).toBe(60);
+    expect(await inChest(far, 'dirt')).toBe(5);
+
+    // by name, even the food goes
+    const bread = nextChat(owner, BOT, /^Put 2 bread/, 30_000);
+    owner.chat('!store bread 2');
+    await bread;
+    expect(countItem(agent, (name) => name === 'bread')).toBe(1);
+  }, 120_000);
+});
+
 describe('reflexes', () => {
   it('eats when it gets hungry', async () => {
     server.command(`give ${BOT} minecraft:bread 5`);
